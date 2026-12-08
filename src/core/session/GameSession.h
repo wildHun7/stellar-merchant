@@ -1,50 +1,50 @@
 #pragma once
 
 #include <QObject>
-#include <memory>
+#include <QString>
+#include "context/ContextNavigator.h"
+#include "domain/Commodity.h"
+#include "domain/ShipType.h"
+#include "domain/UiAction.h"
+#include "domain/WorldAction.h"
 #include "entities/Player.h"
-#include "world/Galaxy.h"
-#include "domain/GameStatus.h"
-#include "context/IContext.h"
 #include "pricing/StandardPricing.h"
+#include "systems/TradeSystem.h"
+#include "systems/TravelSystem.h"
+#include "world/Galaxy.h"
 
 namespace sm
-{
+    {
     class GameSession : public QObject
     {
         Q_OBJECT
-
     public:
         explicit GameSession(ShipType ship_type, QObject* parent = nullptr);
 
-        [[nodiscard]] Planet& getCurrentPlanet();
-        [[nodiscard]] const Planet& getCurrentPlanet() const;
-
     public slots:
         void initialize();
-        void onTravelRequested(int target_system_id);
+        void onUiAction(UiAction action);
         void onBuyRequested(Commodity commodity, int quantity);
         void onSellRequested(Commodity commodity, int quantity);
-        void onDepartureRequested(int target_system_id);
-        void onSystemChanged(int system_id);
-        void onContextChangeRequested(ContextType context_type);
-        void onActionCompleted(const Result& result);
-        void onStateChanged();
+        void onTravelRequested(int target_system_id);
 
     signals:
         void stateChanged(const Player& player, const Galaxy& galaxy, int current_system_id);
         void messageReceived(const QString& message);
-        void gameOver();
 
     private:
-        void switchContext(std::unique_ptr<IContext> context);
+        Result applyWorldAction(const WorldAction& action);
+        Planet& currentPlanet();
+        void emitState();
 
         StandardPricing m_pricing;
         Player m_player;
-        Galaxy m_galaxy;        
+        Galaxy m_galaxy;
+        PlayerId m_player_id{0};
         int m_current_system_id{0};
-        int m_current_planet_id{0}; // TODO: player choice
-        GameStatus m_status{GameStatus::Playing};
-        std::unique_ptr<IContext> m_context;
+        int m_current_planet_id{0};
+        TradeSystem m_trade;
+        TravelSystem m_travel;
+        ContextNavigator m_navigator;   // ostatni
     };
 }

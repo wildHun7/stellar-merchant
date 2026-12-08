@@ -4,7 +4,7 @@
 #include <unordered_map>
 #include <algorithm>
 #include <format>
-//#include <limits>
+#include <cmath>
 
 namespace sm
 {
@@ -86,12 +86,19 @@ namespace sm
 
     Result TravelSystem::travel(Player& player, const Galaxy& galaxy, int from_id, int to_id)
     {
+        if (from_id == to_id)
+            return {false, "You are already in this system"};
+
+        if (getRoute(galaxy, from_id, to_id).size() < 2)
+            return {false, "No route to that system"};
+
         float travel_cost = getTravelCost(galaxy, player.getShip(), from_id, to_id);
+        int fuel_needed = static_cast<int>(std::ceil(travel_cost));
 
-        if(travel_cost > player.getShip().getFuelAmount())
-            return {false, std::format("Not enough Deuterium. Need {:.1f}, have {}", travel_cost, player.getShip().getFuelAmount())};
+        if (fuel_needed > player.getShip().getFuelAmount())
+            return {false, std::format("Not enough Deuterium. Need {}, have {}", fuel_needed, player.getShip().getFuelAmount())};
 
-        if (!player.getShip().consumeFuel(static_cast<int>(travel_cost)))
+        if (!player.getShip().consumeFuel(fuel_needed))
             return {false, "Failed to consume fuel"};
 
         return {true, std::format("Travelled to {}", galaxy.getSystem(to_id).getName())};

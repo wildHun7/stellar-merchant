@@ -40,7 +40,7 @@ namespace sm
                 return cmdty_info;
         }
 
-    return kCommodities[0]; // nigdy nie dojdziemy tutaj
+    return kCommodities[0]; //
 
     // option 2, but w/o constexpr
     // throw std::invalid_argument(

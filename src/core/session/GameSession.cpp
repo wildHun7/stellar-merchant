@@ -1,101 +1,94 @@
 #include <QDebug>
+#include <variant>
 #include "GameSession.h"
-#include "context/TravelContext.h"
 #include "context/CityContext.h"
+#include "context/TravelContext.h"
+
 #include "world/map/RandomMapGenerator.h"
 
 namespace sm
 {
     GameSession::GameSession(ShipType ship_type, QObject* parent)
-    :   QObject(parent)
-    ,   m_pricing()
-    ,   m_player{Ship(ship_type)}
-    ,   m_galaxy(RandomMapGenerator{}.generateGalaxy(10, 42, m_pricing))
+        : QObject(parent)
+        , m_pricing()
+        , m_player(Ship(ship_type))
+        , m_galaxy(RandomMapGenerator{}.generateGalaxy(10, 42, m_pricing))
+        , m_navigator(m_player, m_galaxy, m_current_system_id, m_player_id,
+                  [this](const WorldAction& a) { return applyWorldAction(a); },
+                  [this](const Result& r) { emit messageReceived(QString::fromStdString(r.message)); })
     {
         [[maybe_unused]] bool fueled = m_player.getShip().addCommodity(Commodity::Deuterium, 50);
-        switchContext(std::make_unique<CityContext>(getCurrentPlanet()));
-    }
-
-    Planet& GameSession::getCurrentPlanet()
-    {
-        return m_galaxy.getSystem(m_current_system_id).getPlanets()[m_current_planet_id];
-    }
-
-    const Planet& GameSession::getCurrentPlanet() const
-    {
-        return m_galaxy.getSystem(m_current_system_id).getPlanets()[m_current_planet_id];
+        m_navigator.start(std::make_unique<CityContext>());
     }
 
     void GameSession::initialize()
     {
-        emit stateChanged(m_player, m_galaxy, m_current_system_id);
+        emitState();
     }
 
-    void GameSession::onBuyRequested(Commodity commodity, int quantity)
+    void GameSession::onUiAction(UiAction action)
     {
-        m_context->onBuyRequested(m_player, getCurrentPlanet(), commodity, quantity);
+        m_navigator.dispatch(action);
+        emitState();
     }
 
-    void GameSession::onSellRequested(Commodity commodity, int quantity)
+    void GameSession::onBuyRequested(Commodity cmdty, int qty)
     {
-        m_context->onSellRequested(m_player, getCurrentPlanet(), commodity, quantity);
+        m_navigator.report(m_navigator.submit(BuyAction{m_player_id, cmdty, qty}));
+        emitState();
     }
 
-    void GameSession::onTravelRequested(int target_system_id)
+    void GameSession::onSellRequested(Commodity cmdty, int qty)
     {
-        m_context->onTravelRequested(m_player, m_galaxy, m_current_system_id, target_system_id);
+        m_navigator.report(m_navigator.submit(SellAction{m_player_id, cmdty, qty}));
+        emitState();
     }
 
-    void GameSession::onDepartureRequested(int target_system_id)
+    void GameSession::onTravelRequested(int target)
     {
-        switchContext(std::make_unique<TravelContext>(target_system_id));
+        m_navigator.open(std::make_unique<TravelContext>(target));
+        emitState();
     }
 
-    void GameSession::onSystemChanged(int system_id)
-    {
-        m_current_system_id = system_id;
-        m_current_planet_id = 0;
-    }
+    // --- Private ---
 
-    void GameSession::onContextChangeRequested(ContextType type)
+    Result GameSession::applyWorldAction(const WorldAction& action)
     {
-        switch (type)
+        if (const auto* buy = std::get_if<BuyAction>(&action))
         {
-        case ContextType::City:
-            switchContext(std::make_unique<CityContext>(getCurrentPlanet()));
-            break;
-        default:
-            break;
+            return m_trade.buyCommodity(m_player, currentPlanet(),
+                                        buy->commodity, buy->quantity);
         }
+
+        if (const auto* sell = std::get_if<SellAction>(&action))
+        {
+            return m_trade.sellCommodity(m_player, currentPlanet(),
+                                         sell->commodity, sell->quantity);
+        }
+
+        if (const auto* travel = std::get_if<TravelAction>(&action))
+        {
+            Result result = m_travel.travel(m_player, m_galaxy,
+                                            m_current_system_id,
+                                            travel->target_system_id);
+            if (result.success)
+            {
+                m_current_system_id = travel->target_system_id;
+                m_current_planet_id = 0;
+            }
+            return result;
+        }
+
+        return {false, "Unknown action"};
+    }
+
+    Planet& GameSession::currentPlanet()
+    {
+        return m_galaxy.getSystem(m_current_system_id).getPlanets()[m_current_planet_id];
+    }
+
+    void GameSession::emitState()
+    {
         emit stateChanged(m_player, m_galaxy, m_current_system_id);
-    }
-
-    void GameSession::onActionCompleted(const Result& result)
-    {
-        emit messageReceived(QString::fromStdString(result.message));
-    }
-
-    void GameSession::onStateChanged()
-    {
-        emit stateChanged(m_player, m_galaxy, m_current_system_id);
-    }
-
-    void GameSession::switchContext(std::unique_ptr<IContext> context)
-    {
-        m_context = std::move(context);
-
-        connect(m_context.get(), &IContext::contextChangeRequested,
-                this, &GameSession::onContextChangeRequested, Qt::QueuedConnection);
-        connect(m_context.get(), &IContext::departureRequested,
-                this, &GameSession::onDepartureRequested, Qt::QueuedConnection);
-
-        connect(m_context.get(), &IContext::systemChanged,
-                this, &GameSession::onSystemChanged);
-        connect(m_context.get(), &IContext::actionCompleted,
-                this, &GameSession::onActionCompleted);
-        connect(m_context.get(), &IContext::stateChanged,
-                this, &GameSession::onStateChanged);
-
-        m_context->onEnter(m_player, m_galaxy, m_current_system_id);
     }
 }

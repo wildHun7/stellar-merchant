@@ -22,8 +22,8 @@ namespace sm
                 this, &GameApp::onStateChanged);
         connect(&m_game_session.value(), &GameSession::messageReceived,
                 this, &GameApp::onMessageReceived);
-        connect(&m_game_session.value(), &GameSession::gameOver,
-                this, &GameApp::onQuit);
+        //connect(&m_game_session.value(), &GameSession::gameOver,
+        //        this, &GameApp::onQuit);
 
         m_game_session->initialize();
     }

@@ -1,22 +1,21 @@
 #include <QDebug>
 #include "TravelContext.h"
+#include "ContextHost.h"
+#include "domain/WorldAction.h"
 
 namespace sm
 {
-    TravelContext::TravelContext(int target_system_id, QObject* parent)
-    :   IContext(parent)
-    ,   m_target_system_id(target_system_id)
-    {   }
-
-    void TravelContext::onEnter(Player& player, const Galaxy& galaxy, int current_system_id)
+    void TravelContext::onStart(ContextHost& host)
     {
-        auto result = m_travel_system.travel(player, galaxy, current_system_id, m_target_system_id);
-        emit actionCompleted(result);
+        const Result result = host.submit(TravelAction{host.localPlayer(), m_target});
+        qDebug() << "TravelContext::onStart";
+        host.report(result);
+        host.requestPop();
+    }
 
-        if (result.success)
-            emit systemChanged(m_target_system_id);   // zawsze przed zmianą kontekstu
-
-        emit contextChangeRequested(ContextType::City);  // po porażce wracamy do tego samego układu
+    void TravelContext::onRemove(ContextHost&)
+    {
+        qDebug() << "TravelContext::onRemove (hak)";
     }
 
 }

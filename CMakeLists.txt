@@ -14,7 +14,6 @@ find_package(Qt6 REQUIRED COMPONENTS Core Widgets)
 add_executable(StellarMerchant WIN32
     main.cpp
 
-    src/io/Command.h
     src/io/GameWindow.h
     src/io/GameWindow.cpp
 
@@ -23,9 +22,12 @@ add_executable(StellarMerchant WIN32
     src/core/GameApp.cpp
     src/core/session/GameSession.cpp
 
+    src/context/ContextNavigator.h
+    src/context/ContextHost.h
     src/context/IContext.h
     src/context/CityContext.h
     src/context/TravelContext.h
+    src/context/ContextNavigator.cpp
     src/context/CityContext.cpp
     src/context/TravelContext.cpp
 
@@ -60,12 +62,14 @@ add_executable(StellarMerchant WIN32
     src/pricing/StandardPricing.cpp
 
     src/domain/Commodity.h
-    src/domain/ContextType.h
-    src/domain/PlanetType.h
     src/domain/GameStatus.h
-    src/domain/Result.h
+    src/domain/PlanetType.h
     src/domain/Position.h
+    src/domain/Result.h
     src/domain/ShipType.h
+    src/domain/WorldAction.h
+    src/domain/UiAction.h
+
 
 )
 

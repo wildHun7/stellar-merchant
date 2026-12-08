@@ -24,6 +24,9 @@ namespace sm
 
     void GameWindow::onStateChanged(const Player& player, const Galaxy& galaxy, int current_system_id)
     {
+        m_system_label->setText(QString("System: %1 (id %2)")
+                                    .arg(QString::fromStdString(galaxy.getSystem(current_system_id).getName()))
+                                    .arg(current_system_id));
         m_credits_label->setText(QString::fromStdString(std::format("Credits: {} CR", player.getCredits())));
         m_fuel_label->setText(QString::fromStdString(std::format("Fuel: {} units", player.getShip().getFuelAmount())));
 
@@ -129,11 +132,13 @@ namespace sm
         auto* right_panel = new QWidget(splitter);
         auto* right_layout = new QVBoxLayout(right_panel);
 
+        m_system_label = new QLabel("System: -", right_panel);
         m_credits_label = new QLabel("Credits: 0 CR", right_panel);
         m_fuel_label    = new QLabel("Fuel: 0 units", right_panel);
         m_message_log   = new QTextEdit(right_panel);
         m_message_log->setReadOnly(true);
 
+        right_layout->addWidget(m_system_label);
         right_layout->addWidget(m_credits_label);
         right_layout->addWidget(m_fuel_label);
         right_layout->addWidget(m_message_log);

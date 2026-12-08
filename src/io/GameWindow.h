@@ -56,6 +56,7 @@ namespace sm
         QPushButton* m_buy_button;
         QPushButton* m_sell_button;
 
+        QLabel* m_system_label;
         QLabel* m_credits_label;
         QLabel* m_fuel_label;
         QTextEdit* m_message_log;

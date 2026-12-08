@@ -1,21 +1,20 @@
 #pragma once
 
+#include <QDebug>
 #include "IContext.h"
-#include "systems/TravelSystem.h"
 
 namespace sm
-    {
+{
     class TravelContext : public IContext
     {
-        Q_OBJECT
     public:
-        explicit TravelContext(int target_system_id, QObject* parent = nullptr);
+        explicit TravelContext(int target_system_id) : m_target(target_system_id) {}
 
-    public slots:
-        void onEnter(Player& player, const Galaxy& galaxy, int current_system_id) override;
+        void onStart(ContextHost& host) override;
+        void onRemove(ContextHost&) override;
+        void handle(const UiAction, ContextHost&) override {}   // w locie gracz nic nie robi
 
     private:
-        TravelSystem m_travel_system;
-        int m_target_system_id;
+        int m_target;
     };
 }

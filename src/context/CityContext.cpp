@@ -2,31 +2,24 @@
 
 namespace sm
 {
-    CityContext::CityContext(Planet& planet, QObject* parent)
-    :   IContext(parent)
-    ,   m_planet(planet)
-    {   }
-
-
-    void CityContext::onTravelRequested(sm::Player&, const sm::Galaxy&, int, int target_system_id)
+    void CityContext::onStart(ContextHost&)
     {
-        emit departureRequested(target_system_id);
+        qDebug() << "CityContext::onStart";
     }
 
-    void CityContext::onBuyRequested(sm::Player& player, sm::Planet& planet, sm::Commodity commodity, int quantity)
+    void CityContext::onPause(ContextHost&)
     {
-        auto result = m_trade_system.buyCommodity(player, planet, commodity, quantity);
-
-        emit actionCompleted(result);
-        emit stateChanged();
+        qDebug() << "CityContext::onPause";
     }
 
-    void CityContext::onSellRequested(sm::Player& player, sm::Planet& planet, sm::Commodity commodity, int quantity)
+    void CityContext::onResume(ContextHost&)
     {
-        auto result = m_trade_system.sellCommodity(player, planet, commodity, quantity);
+        qDebug() << "CityContext::onResume";
+    }
 
-        emit actionCompleted(result);
-        emit stateChanged();
+    void CityContext::handle(const UiAction action, ContextHost& host)
+    {
+
     }
 
 }
