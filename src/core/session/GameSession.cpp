@@ -3,21 +3,21 @@
 #include "GameSession.h"
 #include "context/CityContext.h"
 #include "context/TravelContext.h"
-
 #include "world/map/RandomMapGenerator.h"
 
 namespace sm
 {
     GameSession::GameSession(ShipType ship_type, QObject* parent)
-        : QObject(parent)
-        , m_pricing()
-        , m_player(Ship(ship_type))
-        , m_galaxy(RandomMapGenerator{}.generateGalaxy(10, 42, m_pricing))
-        , m_navigator(m_player, m_galaxy, m_current_system_id, m_player_id,
+    :   QObject(parent)
+    ,   m_pricing()
+    ,   m_player(Ship(ship_type))
+    ,   m_galaxy(RandomMapGenerator{}.generateGalaxy(10, 42, m_pricing))
+    ,   m_navigator(m_player, m_galaxy, m_current_system_id, m_player_id,
                   [this](const WorldAction& a) { return applyWorldAction(a); },
                   [this](const Result& r) { emit messageReceived(QString::fromStdString(r.message)); })
     {
-        [[maybe_unused]] bool fueled = m_player.getShip().addCommodity(Commodity::Deuterium, 50);
+        [[maybe_unused]] const bool fueled = m_player.getShip().addCommodity(
+            Commodity::Deuterium, getShipInfo(ship_type).starting_fuel);
         m_navigator.start(std::make_unique<CityContext>());
     }
 

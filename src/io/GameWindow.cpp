@@ -4,6 +4,8 @@
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QWidget>
+#include <QPainter>
+#include <QGraphicsTextItem>
 
 namespace sm
 {
@@ -31,6 +33,7 @@ namespace sm
         m_fuel_label->setText(QString::fromStdString(std::format("Fuel: {} units", player.getShip().getFuelAmount())));
 
         //TODO: map
+        rebuildMap(galaxy, current_system_id);
     }
 
     void GameWindow::onMessageReceived(const QString& message)
@@ -115,6 +118,10 @@ namespace sm
         m_map_view = new QGraphicsView(left_panel);
         left_layout->addWidget(m_map_view);
 
+        m_map_scene = new QGraphicsScene(this);
+        m_map_view->setScene(m_map_scene);
+        m_map_view->setRenderHint(QPainter::Antialiasing);
+
         auto* buttons_layout = new QHBoxLayout();
         m_game_quit_button = new QPushButton("Quit", left_panel);
         m_travel_button = new QPushButton("Travel", left_panel);
@@ -151,6 +158,41 @@ namespace sm
         connect(m_game_quit_button, &QPushButton::clicked, this, &GameWindow::quitRequested);
 
         m_stack->addWidget(m_game_page);
+    }
+
+    void GameWindow::rebuildMap(const Galaxy& galaxy, int current_id)
+    {
+        m_map_scene->clear();
+
+        // edges first, so circles are drawn on top
+        for (const auto& system : galaxy.getStarSystems())
+        {
+            const auto& a = system.getPosition();
+            for (const auto& edge : galaxy.getNeighbours(system.getId()))
+            {
+                if (system.getId() > edge.target_system_id) continue;   // each pair once
+                const auto& b = galaxy.getSystem(edge.target_system_id).getPosition();
+                m_map_scene->addLine(a.x, a.y, b.x, b.y, QPen(palette().mid(), 1));
+            }
+        }
+
+        constexpr double r = 8.0;
+        for (const auto& system : galaxy.getStarSystems())
+        {
+            const auto& p = system.getPosition();
+            const bool current = system.getId() == current_id;
+            const bool capital = system.getId() == galaxy.getCapitalID();
+
+            QPen pen(capital ? Qt::yellow : palette().text().color(), capital ? 3 : 1);
+            QBrush brush(current ? Qt::green : palette().base().color());
+            m_map_scene->addEllipse(p.x - r, p.y - r, 2 * r, 2 * r, pen, brush);
+
+            auto* label = m_map_scene->addText(QString::fromStdString(system.getName()));
+            label->setPos(p.x + r, p.y - r);
+        }
+
+        m_map_view->fitInView(m_map_scene->itemsBoundingRect().adjusted(-30, -30, 30, 30),
+                              Qt::KeepAspectRatio);
     }
 
 }

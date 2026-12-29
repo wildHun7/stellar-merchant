@@ -10,12 +10,13 @@ namespace sm
     {
         std::mt19937 gen(seed);
 
-        //std::uniform_real_distribution<float> pos_dist(0.0f, 1000.0f);
+        constexpr float kMapWidth  = 800.0f;
+        constexpr float kMapHeight = 500.0f;
+        constexpr Position kMapCenter{kMapWidth / 2, kMapHeight / 2};
 
-        constexpr float MAP_WIDTH  = 60.0f;
-        constexpr float MAP_HEIGHT = 10.0f;
-        std::uniform_real_distribution<float> pos_x(0.0f, MAP_WIDTH);
-        std::uniform_real_distribution<float> pos_y(0.0f, MAP_HEIGHT);
+        std::uniform_real_distribution<float> pos_x(0.0f, kMapWidth);
+        std::uniform_real_distribution<float> pos_y(0.0f, kMapHeight);
+
 
         Galaxy galaxy;
 
@@ -63,15 +64,14 @@ namespace sm
         }
 
         // 3. set capital
-        Position center{30.0f, 5.0f};
         int capital_id = 0;
         float max_dist = 0.0f;
 
         for (int i = 0; i < system_count; ++i)
         {
             const auto& pos = galaxy.getSystem(i).getPosition();
-            float dx = pos.x - center.x;
-            float dy = pos.y - center.y;
+            float dx = pos.x - kMapCenter.x;
+            float dy = pos.y - kMapCenter.y;
             float dist = std::sqrt(dx*dx + dy*dy);
 
             if (dist > max_dist)

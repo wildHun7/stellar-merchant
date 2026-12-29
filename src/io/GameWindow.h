@@ -51,6 +51,8 @@ namespace sm
 
         QWidget* m_game_page;
         QGraphicsView* m_map_view;
+        QGraphicsScene* m_map_scene{nullptr};
+        void rebuildMap(const Galaxy& galaxy, int current_system_id);
         QPushButton* m_game_quit_button;
         QPushButton* m_travel_button;
         QPushButton* m_buy_button;

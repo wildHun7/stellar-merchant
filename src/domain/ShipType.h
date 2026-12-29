@@ -18,13 +18,14 @@ namespace sm
         std::string_view name;
         float cargo_capacity;
         float fuel_consumption;
+        int starting_fuel;       // units of Deuterium at game start
     };
 
     inline constexpr std::array<ShipInfo, 3> kShips
     {{
-        { ShipType::Shuttle,     "Shuttle",     100.0f,  1.0f },
-        { ShipType::Freighter,   "Freighter",  200.0f,  2.0f },
-        { ShipType::Interceptor, "Interceptor", 150.0f,  0.5f },
+        { ShipType::Shuttle,     "Shuttle",     450.0f, 1.0f, 80 },
+        { ShipType::Freighter,   "Freighter",   600.0f, 2.0f, 100 },
+        { ShipType::Interceptor, "Interceptor", 300.0f, 0.5f, 60 },
     }};
 
     constexpr const ShipInfo& getShipInfo(ShipType type)

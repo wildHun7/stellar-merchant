@@ -81,7 +81,9 @@ namespace sm
                 total_distance += it->distance;
         }
 
-        return total_distance * ship.getFuelConsumption();
+        constexpr float kFuelPerDistance = 0.1f;   // 10 distance units = 1 Deuterium
+
+        return total_distance * kFuelPerDistance * ship.getFuelConsumption();
     }
 
     Result TravelSystem::travel(Player& player, const Galaxy& galaxy, int from_id, int to_id)
